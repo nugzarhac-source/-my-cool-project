@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HR Portal - AI Resume Parser</title>
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
     <div class="app">
@@ -163,7 +163,7 @@
                     </div>
 
                     <div class="form-actions">
-                        <button type="button" class="btn btn-secondary" onclick="resetForm()">Очистити</button>
+                        <button type="button" class="btn btn-secondary" id="resetFormBtn">Очистити</button>
                         <button type="submit" class="btn btn-primary" id="submitBtn">
                             <span class="btn-text">Надіслати заявку</span>
                             <span class="btn-loader hidden"></span>
@@ -247,10 +247,10 @@
                             <circle cx="11" cy="11" r="8"/>
                             <path d="M21 21l-4.35-4.35"/>
                         </svg>
-                        <input type="text" id="searchInput" placeholder="Пошук по посаді або місту..." oninput="filterSubmissions()">
+                        <input type="text" id="searchInput" placeholder="Пошук по посаді або місту...">
                     </div>
                     <div class="filter-group">
-                        <select id="filterStatus" onchange="filterSubmissions()">
+                        <select id="filterStatus">
                             <option value="">Всі статуси</option>
                             <option value="new">Новий</option>
                             <option value="review">На розгляді</option>
@@ -259,15 +259,15 @@
                             <option value="hired">Прийнятий</option>
                             <option value="rejected">Відмова</option>
                         </select>
-                        <select id="filterCity" onchange="filterSubmissions()">
+                        <select id="filterCity">
                             <option value="">Всі міста</option>
                         </select>
-                        <select id="filterExperience" onchange="filterSubmissions()">
+                        <select id="filterExperience">
                             <option value="">Досвід</option>
                             <option value="experienced">З досвідом</option>
                             <option value="no-experience">Без досвіду</option>
                         </select>
-                        <select id="sortBy" onchange="filterSubmissions()">
+                        <select id="sortBy">
                             <option value="date-desc">Нові</option>
                             <option value="date-asc">Старі</option>
                             <option value="position">Посада</option>
@@ -282,7 +282,7 @@
                         <span id="resultsCount" class="results-count">0 результатів</span>
                     </div>
                     <div class="toolbar-right">
-                        <button class="btn btn-secondary" onclick="exportToCSV()">
+                        <button class="btn btn-secondary" id="exportCsvBtn">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                                 <polyline points="7 10 12 15 17 10"/>
@@ -290,14 +290,14 @@
                             </svg>
                             Експорт CSV
                         </button>
-                        <button class="btn btn-secondary" onclick="loadSubmissions()">
+                        <button class="btn btn-secondary" id="refreshBtn">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
                                 <path d="M23 4v6h-6M1 20v-6h6"/>
                                 <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
                             </svg>
                             Оновити
                         </button>
-                        <button class="btn btn-danger" onclick="confirmClearAll()">Очистити все</button>
+                        <button class="btn btn-danger" id="clearAllBtn">Очистити все</button>
                     </div>
                 </div>
 
@@ -308,12 +308,12 @@
 
     <!-- Modal -->
     <div id="modal" class="modal hidden">
-        <div class="modal-backdrop" onclick="closeModal()"></div>
+        <div class="modal-backdrop" id="modalBackdrop"></div>
         <div class="modal-content">
             <h3 id="modalTitle">Підтвердження</h3>
             <p id="modalText">Ви впевнені?</p>
             <div class="modal-actions">
-                <button class="btn btn-secondary" onclick="closeModal()">Скасувати</button>
+                <button class="btn btn-secondary" id="modalCancelBtn">Скасувати</button>
                 <button class="btn btn-danger" id="modalConfirm">Підтвердити</button>
             </div>
         </div>
@@ -368,6 +368,30 @@
                     }
                 };
             }
+
+            // Static element event listeners
+            // Reset form button
+            document.getElementById('resetFormBtn').onclick = resetForm;
+
+            // Filters and search
+            document.getElementById('searchInput').oninput = filterSubmissions;
+            document.getElementById('filterStatus').onchange = filterSubmissions;
+            document.getElementById('filterCity').onchange = filterSubmissions;
+            document.getElementById('filterExperience').onchange = filterSubmissions;
+            document.getElementById('sortBy').onchange = filterSubmissions;
+
+            // Toolbar buttons
+            document.getElementById('exportCsvBtn').onclick = exportToCSV;
+            document.getElementById('refreshBtn').onclick = loadSubmissions;
+            document.getElementById('clearAllBtn').onclick = confirmClearAll;
+
+            // Modal
+            document.getElementById('modalBackdrop').onclick = closeModal;
+            document.getElementById('modalCancelBtn').onclick = closeModal;
+            document.getElementById('modalConfirm').onclick = function() {
+                if (modalCallback) modalCallback();
+                closeModal();
+            };
         });
         // Escape HTML to prevent XSS
         function escapeHtml(text) {
@@ -398,11 +422,6 @@
             document.getElementById('modal').classList.add('hidden');
             modalCallback = null;
         }
-
-        document.getElementById('modalConfirm').onclick = () => {
-            if (modalCallback) modalCallback();
-            closeModal();
-        };
 
         // Navigation
         document.querySelectorAll('.nav-item').forEach(item => {
@@ -822,11 +841,11 @@
 
             list.innerHTML = submissions.map(s => `
                 <div class="candidate-card" data-id="${s.id}">
-                    <div class="candidate-header" onclick="toggleCard(this)">
+                    <div class="candidate-header">
                         <div class="candidate-info">
                             <div class="candidate-title-row">
                                 <h3>${escapeHtml(s.position) || 'Не вказано'}</h3>
-                                <select class="status-select status-${s.status || 'new'}" onchange="event.stopPropagation(); updateStatus(${s.id}, this.value)" onclick="event.stopPropagation()">
+                                <select class="status-select status-${s.status || 'new'}" data-id="${s.id}">
                                     <option value="new" ${s.status === 'new' || !s.status ? 'selected' : ''}>Новий</option>
                                     <option value="review" ${s.status === 'review' ? 'selected' : ''}>На розгляді</option>
                                     <option value="interview" ${s.status === 'interview' ? 'selected' : ''}>Співбесіда</option>
@@ -842,13 +861,13 @@
                             </div>
                         </div>
                         <div class="candidate-actions">
-                            <button class="btn-icon btn-edit" onclick="event.stopPropagation(); editCandidate(${s.id})" title="Редагувати">
+                            <button class="btn-icon btn-edit" data-id="${s.id}" title="Редагувати">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                                 </svg>
                             </button>
-                            <button class="btn-icon btn-delete" onclick="event.stopPropagation(); confirmDelete(${s.id})" title="Видалити">
+                            <button class="btn-icon btn-delete" data-id="${s.id}" title="Видалити">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
                                     <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                                 </svg>
@@ -1036,6 +1055,49 @@
             const card = header.closest('.candidate-card');
             card.classList.toggle('expanded');
         }
+
+        // Event delegation for dynamically created cards
+        var submissionsList = document.getElementById('submissionsList');
+
+        submissionsList.addEventListener('click', function(e) {
+            // Edit button
+            var editBtn = e.target.closest('.btn-edit');
+            if (editBtn) {
+                e.stopPropagation();
+                var id = parseInt(editBtn.dataset.id);
+                editCandidate(id);
+                return;
+            }
+
+            // Delete button
+            var deleteBtn = e.target.closest('.btn-delete');
+            if (deleteBtn) {
+                e.stopPropagation();
+                var id = parseInt(deleteBtn.dataset.id);
+                confirmDelete(id);
+                return;
+            }
+
+            // Status select (prevent card toggle)
+            if (e.target.closest('.status-select')) {
+                e.stopPropagation();
+                return;
+            }
+
+            // Card header toggle
+            var header = e.target.closest('.candidate-header');
+            if (header) {
+                toggleCard(header);
+            }
+        });
+
+        submissionsList.addEventListener('change', function(e) {
+            var statusSelect = e.target.closest('.status-select');
+            if (statusSelect) {
+                var id = parseInt(statusSelect.dataset.id);
+                updateStatus(id, statusSelect.value);
+            }
+        });
 
         function confirmDelete(id) {
             showModal('Видалити заявку?', 'Цю дію неможливо скасувати.', () => deleteSubmission(id));

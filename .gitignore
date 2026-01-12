@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+__pycache__/
+
+# Environment variables (secrets!)
+.env
+agent/.env
+
+# IDE and editor
+.vscode/
+.idea/
+
+# Claude temporary files
+.claude/
+tmpclaude-*
+
+# Debug and test files
+debug_*.png
+*.traineddata
+
+# Uploads and data (user files)
+uploads/
+resumes/
+data/
+
+# Temporary files
+*.tmp
+*.log
+nul
+
+# Test files (optional - remove if needed)
+test_*.js
+test_*.pdf
+test_*.docx
+test_*.mp3
+test_*.ogg
+temp_*.json

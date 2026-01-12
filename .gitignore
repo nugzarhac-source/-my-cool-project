@@ -12,6 +12,7 @@ agent/.env
 
 # Claude temporary files
 .claude/
+!.claude/agents/
 tmpclaude-*
 
 # Debug and test files
